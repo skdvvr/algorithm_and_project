@@ -1,0 +1,355 @@
+import random
+
+# =========================
+# ЧТЕНИЕ ГРАФА (.stp)
+# =========================
+def read_stp_graph(filename, directed=False):
+    with open(filename, "r") as f:
+        lines = f.readlines()
+
+    n_nodes = 0
+    edges = []
+
+    for line in lines:
+        line = line.strip()
+        if line.startswith("Nodes"):
+            n_nodes = int(line.split()[1])
+        elif line.startswith("E"):
+            parts = line.split()
+            if len(parts) != 4:
+                continue
+            _, i, j, w = parts
+            edges.append((int(i)-1, int(j)-1, float(w)))
+
+    if n_nodes == 0:
+        raise ValueError("Не удалось определить количество узлов")
+    
+    # Создаем матрицу расстояний
+    dist = [[float('inf')] * n_nodes for _ in range(n_nodes)]
+    for i in range(n_nodes):
+        dist[i][i] = 0
+
+    for i, j, w in edges:
+        dist[i][j] = w
+        if not directed:
+            dist[j][i] = w  # для неориентированного добавляем обратное ребро
+
+    return dist
+
+def get_custom_graph():
+    n = 6
+    dist = [[float('inf')] * n for _ in range(n)]
+    for i in range(n):
+        dist[i][i] = 0
+    # a=0, b=1, c=2, d=3, f=4, g=5
+    dist[0][1] = 3   # ab
+    dist[1][2] = 8   # bc
+    dist[2][3] = 1   # cd
+    dist[3][4] = 1   # df
+    dist[4][0] = 3   # fa
+    dist[0][4] = 1   # af
+    dist[4][3] = 3   # fd
+    dist[3][2] = 8   # dc
+    dist[2][1] = 3   # cb
+    dist[1][0] = 3   # ba
+    dist[5][0] = 3   # ga
+    dist[5][4] = 4   # gf
+    dist[5][3] = 5   # gd
+    dist[5][2] = 3   # gc
+    dist[2][5] = 1   # cg
+    dist[5][1] = 3   # gb
+    dist[1][5] = 3   # bg
+    return dist
+
+# =========================
+# РАССТОЯНИЯ И СУММА
+# =========================
+def total_distance(route, dist):
+    d = 0
+    n = len(route)
+    for i in range(n):
+        w = dist[route[i]][route[(i+1)%n]]
+        if w == float('inf'):
+            return float('inf')
+        d += w
+    return d
+
+# =========================
+# 1. ИМИТАЦИЯ ОТЖИГА
+# =========================
+def simulated_annealing(dist, T=1000, alpha=0.995, stopping_T=1e-3, stopping_iter=100000, directed=False):
+    n = len(dist)
+    # Начальный маршрут должен быть допустимым: все дуги существуют.
+    # Для орграфа случайная перестановка может быть недопустимой.
+    # Генерируем допустимый маршрут (можно улучшить, но для простоты сделаем так):
+    current = list(range(n))
+    random.shuffle(current)
+    while total_distance(current, dist) == float('inf'):
+        random.shuffle(current)
+    
+    best = current[:]
+    current_cost = total_distance(current, dist)
+    best_cost = current_cost
+
+    iteration = 0
+    while T > stopping_T and iteration < stopping_iter:
+        i, j = sorted(random.sample(range(n), 2))
+        new_route = current[:]
+        new_route[i:j] = reversed(new_route[i:j])
+        new_cost = total_distance(new_route, dist)
+        
+        # Если новый маршрут недопустим, пропускаем
+        if new_cost == float('inf'):
+            T *= alpha
+            iteration += 1
+            continue
+        
+        if new_cost < current_cost or random.random() < (2.71828 ** ((current_cost - new_cost)/T)):
+            current = new_route
+            current_cost = new_cost
+            if current_cost < best_cost:
+                best = current[:]
+                best_cost = current_cost
+        
+        T *= alpha
+        iteration += 1
+    
+    return best, best_cost
+
+# =========================
+# 2. МУРАВЬИНЫЙ АЛГОРИТМ
+# =========================
+def ant_colony(dist, n_ants=20, n_iter=100, alpha=1.0, beta=5.0, rho=0.5, Q=100, directed=False):
+    n = len(dist)
+    pheromone = [[1.0 for _ in range(n)] for _ in range(n)]
+    
+    best_route = None
+    best_cost = float('inf')
+    
+    for _ in range(n_iter):
+        all_routes = []
+        all_costs = []
+        
+        for _ in range(n_ants):
+            visited = set()
+            route = []
+            # Выбираем случайную стартовую вершину
+            current = random.randint(0, n-1)
+            route.append(current)
+            visited.add(current)
+            
+            while len(visited) < n:
+                # Собираем вероятности только для достижимых вершин
+                candidates = []
+                denom = 0
+                for j in range(n):
+                    if j not in visited and dist[current][j] != float('inf'):
+                        tau = pheromone[current][j] ** alpha
+                        eta = (1 / dist[current][j]) ** beta
+                        val = tau * eta
+                        candidates.append((j, val))
+                        denom += val
+                
+                if not candidates:
+                    # Если нет доступных вершин (тупик), маршрут недопустим
+                    # Прерываем построение
+                    break
+                
+                r = random.random()
+                cumulative = 0
+                next_city = None
+                for city, prob in candidates:
+                    prob = prob / denom
+                    cumulative += prob
+                    if r <= cumulative:
+                        next_city = city
+                        break
+                
+                route.append(next_city)
+                visited.add(next_city)
+                current = next_city
+            
+            # Если удалось построить полный маршрут
+            if len(route) == n:
+                cost = total_distance(route, dist)
+                all_routes.append(route)
+                all_costs.append(cost)
+                if cost < best_cost:
+                    best_cost = cost
+                    best_route = route
+        
+        # Испарение феромонов
+        for i in range(n):
+            for j in range(n):
+                pheromone[i][j] *= (1 - rho)
+        
+        # Обновление феромонов по пройденным маршрутам
+        for route, cost in zip(all_routes, all_costs):
+            for i in range(n):
+                a = route[i]
+                b = route[(i+1)%n]
+                pheromone[a][b] += Q / cost
+                if not directed:
+                    pheromone[b][a] += Q / cost
+    
+    return best_route, best_cost
+# =========================
+# 3. СВЕРХБЫСТРЫЙ ОТЖИГ (Fast Simulated Annealing)
+# =========================
+def fast_simulated_annealing(dist, T=1000, alpha=0.9, stopping_T=1e-3, stopping_iter=100000, directed=False):
+    n = len(dist)
+    
+    # Начальный допустимый маршрут
+    current = list(range(n))
+    random.shuffle(current)
+    while total_distance(current, dist) == float('inf'):
+        random.shuffle(current)
+    
+    best = current[:]
+    current_cost = total_distance(current, dist)
+    best_cost = current_cost
+
+    iteration = 0
+    while T > stopping_T and iteration < stopping_iter:
+        # Копируем текущий маршрут
+        new_route = current[:]
+        
+        if random.random() < 0.5:
+            # Реверс случайного отрезка
+            i, j = sorted(random.sample(range(n), 2))
+            new_route[i:j] = reversed(new_route[i:j])
+        else:
+            # Перестановка трёх случайных вершин
+            a, b, c = random.sample(range(n), 3)
+            new_route[a], new_route[b], new_route[c] = new_route[c], new_route[a], new_route[b]
+
+        # Проверяем, что маршрут допустимый
+        new_cost = total_distance(new_route, dist)
+        if new_cost == float('inf'):
+            iteration += 1
+            T *= alpha
+            continue  # пропускаем этот шаг, маршрут недостижим
+
+        # Стандартная вероятность принятия
+        if new_cost < current_cost or random.random() < (2.71828 ** ((current_cost - new_cost)/T)):
+            current = new_route
+            current_cost = new_cost
+            if current_cost < best_cost:
+                best = current[:]
+                best_cost = current_cost
+
+        # Снижение температуры
+        T *= alpha
+        iteration += 1
+
+    return best, best_cost
+
+# =========================
+# 4. МУРАВЬИНЫЙ АЛГОРИТМ С МОДИФИКАЦИЕЙ НАЧАЛЬНОГО ПОЛОЖЕНИЯ
+# =========================
+def ant_colony_initial(dist, n_ants=20, n_iter=100, alpha=1.0, beta=5.0, rho=0.5, Q=100, directed=False, n_runs=5):
+    n = len(dist)
+    best_route = None
+    best_cost = float('inf')
+
+    # Выбираем стартовую вершину как минимальную сумму расстояний до соседей
+    start_scores = [sum(d for d in dist[i] if d != float('inf')) for i in range(n)]
+    start_city = start_scores.index(min(start_scores))
+    
+    for run in range(n_runs):
+        pheromone = [[1.0 for _ in range(n)] for _ in range(n)]
+
+        for _ in range(n_iter):
+            all_routes = []
+            all_costs = []
+
+            for _ in range(n_ants):
+                visited = set()
+                route = [start_city]
+                visited.add(start_city)
+                current = start_city
+
+                while len(visited) < n:
+                    candidates = []
+                    denom = 0
+                    for j in range(n):
+                        if j not in visited and dist[current][j] != float('inf'):
+                            tau = pheromone[current][j] ** alpha
+                            eta = (1 / dist[current][j]) ** beta
+                            val = tau * eta
+                            candidates.append((j, val))
+                            denom += val
+
+                    if not candidates:
+                        break
+                    
+                    # Вероятностный выбор следующей вершины
+                    r = random.random()
+                    cumulative = 0
+                    next_city = None
+                    for city, prob in candidates:
+                        prob = prob / denom
+                        cumulative += prob
+                        if r <= cumulative:
+                            next_city = city
+                            break
+                    
+                    route.append(next_city)
+                    visited.add(next_city)
+                    current = next_city
+                
+                # Если маршрут полный
+                if len(route) == n:
+                    cost = total_distance(route, dist)
+                    all_routes.append(route)
+                    all_costs.append(cost)
+                    if cost < best_cost:
+                        best_cost = cost
+                        best_route = route
+
+            # Испарение феромонов
+            for i in range(n):
+                for j in range(n):
+                    pheromone[i][j] *= (1 - rho)
+            
+            # Обновление феромонов
+            for route, cost in zip(all_routes, all_costs):
+                for i in range(n):
+                    a = route[i]
+                    b = route[(i+1)%n]
+                    pheromone[a][b] += Q / cost
+                    if not directed:
+                        pheromone[b][a] += Q / cost
+
+    return best_route, best_cost
+
+# =========================
+# ПРИМЕР ЗАПУСКА
+# =========================
+if __name__ == "__main__":
+    files = ["berlin52.stp", "world666.stp"]
+    algorithms = [
+        ("Simulated Annealing", simulated_annealing),
+        ("Fast Simulated Annealing", fast_simulated_annealing),
+        ("Ant Colony Optimization", ant_colony),
+        ("Ant Colony with Initial Node", ant_colony_initial)
+    ]
+
+    # Обрабатываем файлы
+    for filename in files:
+        print(f"\n=== Работаем с графом: {filename} ===")
+        dist = read_stp_graph(filename, directed=False)
+        print("Размер графа:", len(dist))
+        
+        for name, func in algorithms:
+            route, cost = func(dist, directed=False)
+            print(f"{name} cost:", cost)
+    
+    # Обрабатываем кастомный граф (орграф)
+    print("\n=== Кастомный граф (орграф) ===")
+    dist_custom = get_custom_graph()
+    print("Размер графа:", len(dist_custom))
+    
+    for name, func in algorithms:
+        route, cost = func(dist_custom, directed=True)
+        print(f"{name} cost:", cost)

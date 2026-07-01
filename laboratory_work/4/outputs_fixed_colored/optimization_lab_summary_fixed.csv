@@ -1,0 +1,29 @@
+task,instance,search_mode,algorithm,runs,found_rate,completed_rate,avg_total_solutions,avg_solution_length,avg_elapsed_sec,avg_generated,avg_expanded,avg_pruned,avg_max_frontier,avg_max_depth,counter_check
+hamiltonian_path,4x4_exact_all,all_solutions,Backtracking,1,1.0,1.0,4.0,16.0,0.001215,1807.0,613.0,1194.0,16.0,16.0,ok
+hamiltonian_path,4x4_exact_all,all_solutions,Backtracking + Warnsdorff,1,1.0,1.0,4.0,16.0,0.004133,1807.0,613.0,1194.0,16.0,16.0,ok
+hamiltonian_path,4x4_exact_all,all_solutions,Backtracking + Connectivity,1,1.0,1.0,4.0,16.0,0.003959,815.0,261.0,554.0,16.0,16.0,ok
+hamiltonian_path,4x4_exact_all,all_solutions,Backtracking + Backjumping,1,1.0,1.0,4.0,16.0,0.002273,205.0,71.0,134.0,16.0,16.0,ok
+hamiltonian_path,5x5_exact_all,all_solutions,Backtracking,1,1.0,1.0,34.0,25.0,0.083099,135286.0,42759.0,92527.0,25.0,25.0,ok
+hamiltonian_path,5x5_exact_all,all_solutions,Backtracking + Warnsdorff,1,1.0,1.0,34.0,25.0,0.318553,135286.0,42759.0,92527.0,25.0,25.0,ok
+hamiltonian_path,5x5_exact_all,all_solutions,Backtracking + Connectivity,1,1.0,1.0,34.0,25.0,0.063693,9934.0,2928.0,7006.0,25.0,25.0,ok
+hamiltonian_path,5x5_exact_all,all_solutions,Backtracking + Backjumping,1,1.0,1.0,34.0,25.0,0.027207,2128.0,665.0,1463.0,25.0,25.0,ok
+hamiltonian_path,7x7_protocol_all_180s,all_solutions_time_limited,Backtracking,1,0.0,0.0,0.0,0.0,180.000024,291113443.0,85696062.0,205417380.0,46.0,46.0,ok
+hamiltonian_path,7x7_protocol_all_180s,all_solutions_time_limited,Backtracking + Warnsdorff,1,0.0,0.0,0.0,0.0,180.000014,74408255.0,21575221.0,52833033.0,48.0,48.0,ok
+hamiltonian_path,7x7_protocol_all_180s,all_solutions_time_limited,Backtracking + Connectivity,1,1.0,0.0,16991.0,49.0,180.0001,17997678.0,5051977.0,12945700.0,49.0,49.0,ok
+hamiltonian_path,7x7_protocol_all_180s,all_solutions_time_limited,Backtracking + Backjumping,1,1.0,1.0,20946.0,49.0,54.079443,2559852.0,741069.0,1818783.0,49.0,49.0,ok
+hamiltonian_path,7x7_demo_first_180s,first_solution_demo,Backtracking,1,0.0,0.0,0.0,0.0,180.00001,294043537.0,86553782.0,207489754.0,46.0,46.0,ok
+hamiltonian_path,7x7_demo_first_180s,first_solution_demo,Backtracking + Warnsdorff,1,0.0,0.0,0.0,0.0,180.000017,74106664.0,21484946.0,52621717.0,48.0,48.0,ok
+hamiltonian_path,7x7_demo_first_180s,first_solution_demo,Backtracking + Connectivity,1,1.0,1.0,1.0,49.0,9.259492,535168.0,151304.0,383864.0,49.0,49.0,ok
+hamiltonian_path,7x7_demo_first_180s,first_solution_demo,Backtracking + Backjumping,1,1.0,1.0,1.0,49.0,0.00667,137.0,59.0,78.0,49.0,49.0,ok
+15_puzzle,scramble_8,single_solution,Greedy Manhattan,1,1.0,1.0,1.0,8.0,0.000165,29.0,9.0,7.0,14.0,8.0,ok
+15_puzzle,scramble_8,single_solution,BFS,1,1.0,1.0,1.0,8.0,0.001945,1897.0,606.0,630.0,662.0,8.0,ok
+15_puzzle,scramble_8,single_solution,IDA*,1,1.0,1.0,1.0,8.0,0.000114,9.0,8.0,0.0,8.0,7.0,ok
+15_puzzle,scramble_8,single_solution,Backjumping DFS,1,1.0,1.0,1.0,8.0,9.9e-05,9.0,8.0,0.0,9.0,8.0,ok
+15_puzzle,scramble_12,single_solution,Greedy Manhattan,1,1.0,1.0,1.0,12.0,0.000116,40.0,13.0,11.0,17.0,12.0,ok
+15_puzzle,scramble_12,single_solution,BFS,1,1.0,1.0,1.0,12.0,0.057046,56310.0,18086.0,20154.0,18071.0,12.0,ok
+15_puzzle,scramble_12,single_solution,IDA*,1,1.0,1.0,1.0,12.0,0.000137,13.0,12.0,0.0,12.0,11.0,ok
+15_puzzle,scramble_12,single_solution,Backjumping DFS,1,1.0,1.0,1.0,12.0,0.000117,13.0,12.0,0.0,13.0,12.0,ok
+15_puzzle,scramble_20,single_solution,Greedy Manhattan,1,1.0,1.0,1.0,120.0,0.02349,9228.0,2956.0,3133.0,3140.0,122.0,ok
+15_puzzle,scramble_20,single_solution,BFS,1,0.0,0.0,0.0,0.0,0.733033,621864.0,200000.0,230049.0,191815.0,16.0,ok
+15_puzzle,scramble_20,single_solution,IDA*,1,1.0,1.0,1.0,20.0,0.000924,152.0,80.0,72.0,20.0,19.0,ok
+15_puzzle,scramble_20,single_solution,Backjumping DFS,1,1.0,1.0,1.0,20.0,0.001073,194.0,100.0,95.0,21.0,20.0,ok
